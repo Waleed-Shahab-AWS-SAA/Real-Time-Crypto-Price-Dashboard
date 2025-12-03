@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Live BTC Price Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  body { font-family: Arial, sans-serif; text-align: center; padding: 20px; background: #f4f4f4; }
+  canvas { max-width: 800px; margin: auto; }
+</style>
+</head>
+<body>
+
+<h1>Live Bitcoin Price Dashboard</h1>
+<p>Updates every minute</p>
+
+<canvas id="btcChart"></canvas>
+<p>Latest BTC Price: $<span id="latestPrice">--</span></p>
+
+<script>
+const apiUrl = "https://86hs3spkqk.execute-api.us-east-1.amazonaws.com/latest?symbol=BTC";
+
+let labels = [];
+let prices = [];
+
+// Initialize Chart.js
+const ctx = document.getElementById('btcChart').getContext('2d');
+const btcChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: labels,
+        datasets: [{
+            label: 'BTC Price (USD)',
+            data: prices,
+            borderColor: 'rgba(255, 99, 132, 1)',
+            backgroundColor: 'rgba(255, 99, 132, 0.2)',
+            tension: 0.3,
+            fill: true,
+        }]
+    },
+    options: {
+        responsive: true,
+        scales: {
+            x: { display: true, title: { display: true, text: 'Time' } },
+            y: { display: true, title: { display: true, text: 'Price (USD)' } }
+        }
+    }
+});
+
+// Fetch latest BTC price from API
+async function fetchLatestPrice() {
+    try {
+        const response = await fetch(apiUrl);
+        const data = await response.json();
+        const price = data.price_usd;
+        const timestamp = new Date(data.timestamp * 1000).toLocaleTimeString();
+
+        // Update HTML
+        document.getElementById('latestPrice').textContent = price.toLocaleString();
+
+        // Update chart data
+        labels.push(timestamp);
+        prices.push(price);
+
+        if (labels.length > 20) { // Keep last 20 points
+            labels.shift();
+            prices.shift();
+        }
+
+        btcChart.update();
+    } catch (err) {
+        console.error('Error fetching BTC price:', err);
+    }
+}
+
+// Initial fetch
+fetchLatestPrice();
+
+// Fetch every minute (60,000 ms)
+setInterval(fetchLatestPrice, 60000);
+</script>
+
+</body>
+</html>
